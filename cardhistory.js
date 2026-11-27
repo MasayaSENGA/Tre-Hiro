@@ -9,7 +9,7 @@
   "use strict";
 
   const BUTTON = "data-twc-card-history";
-  const COPY_BUTTON = "data-twc-copy-card-url";
+  const COPY_BUTTONS = ["data-twc-copy-card-url", "data-twc-copy-card-id"];
   let enabled = false;
   let observer = null;
 
@@ -61,10 +61,13 @@
     });
     item.appendChild(button);
 
-    // ヘッダー右上の操作列で、カードURLのコピー（cardurl.js が先頭に置く）のすぐ後ろに置く。
-    // どちらが先に置かれても、並びは「コピー → 履歴」になる。
-    const copyItem = actions.querySelector(`:scope > [${COPY_BUTTON}]`);
-    actions.insertBefore(item, copyItem ? copyItem.nextElementSibling : actions.firstElementChild);
+    // ヘッダー右上の操作列で、URL・IDのコピー（cardurl.js が先頭に置く）のすぐ後ろに置く。
+    // どちらが先に置かれても、並びは「URLコピー → IDコピー → 履歴」になる。
+    const copyItems = actions.querySelectorAll(
+      COPY_BUTTONS.map((attr) => `:scope > [${attr}]`).join(", ")
+    );
+    const lastCopy = copyItems[copyItems.length - 1];
+    actions.insertBefore(item, lastCopy ? lastCopy.nextElementSibling : actions.firstElementChild);
   }
 
   function scan() {
