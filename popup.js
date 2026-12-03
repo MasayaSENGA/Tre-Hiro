@@ -29,6 +29,8 @@
     colorStrengthValue: document.getElementById("colorStrengthValue"),
     colorVibrancy: document.getElementById("colorVibrancy"),
     colorVibrancyValue: document.getElementById("colorVibrancyValue"),
+    colorBrightness: document.getElementById("colorBrightness"),
+    colorBrightnessValue: document.getElementById("colorBrightnessValue"),
     swatch: document.getElementById("swatch"),
     reset: document.getElementById("reset"),
     saved: document.getElementById("saved"),
@@ -41,7 +43,8 @@
   /** 自動化ボタンを表示するボード（UI に出している一覧）。 */
   let boards = [];
   const RANGE_SAVE_INTERVAL = 1000;
-  const VIBRANCY_DETENT = 4;
+  /** 鮮やかさ・明るさのスライダーが 100% に吸着する幅（±）。 */
+  const DETENT = 4;
 
   /* 色付けプレビュー。Trello の標準ラベル色から代表的なものを借りている。 */
   const SWATCHES = [
@@ -69,16 +72,25 @@
     return { span, color: s.colors[0], colors: s.colors };
   });
 
-  function renderSwatches(strength, vibrancy) {
+  /** content.css / colorize.js と同じ式で、鮮やかさと明るさを掛けた色。 */
+  function adjustColor(color, vibrancy, brightness) {
+    // 100% 未満は黒へ、100% 超は白へ寄せる（整数のまま引いてから割り、小数の誤差を避ける）。
+    const toBlack = Math.min(100, brightness) / 100;
+    const toWhite = Math.max(0, brightness - 100) / 100;
+    const lightness = `calc(l * ${toBlack} + (100 - l) * ${toWhite})`;
+    return `hsl(from ${color} h calc(s * ${vibrancy / 100}) ${lightness})`;
+  }
+
+  function renderSwatches(strength, vibrancy, brightness) {
     for (const { span, color, colors } of swatchCards) {
-      const adjusted = `hsl(from ${color} h calc(s * ${vibrancy / 100}) l)`;
+      const adjusted = adjustColor(color, vibrancy, brightness);
       span.style.setProperty(
         "--twc-tint",
         `color-mix(in srgb, ${adjusted} ${strength}%, transparent)`
       );
       span.style.setProperty(
         "--twc-bar",
-        barGradient(colors.map((c) => `hsl(from ${c} h calc(s * ${vibrancy / 100}) l)`))
+        barGradient(colors.map((c) => adjustColor(c, vibrancy, brightness)))
       );
     }
   }
@@ -117,7 +129,9 @@
     el.colorStrengthValue.value = String(s.colorStrength);
     el.colorVibrancy.value = String(s.colorVibrancy);
     el.colorVibrancyValue.value = String(s.colorVibrancy);
-    renderSwatches(s.colorStrength, s.colorVibrancy);
+    el.colorBrightness.value = String(s.colorBrightness);
+    el.colorBrightnessValue.value = String(s.colorBrightness);
+    renderSwatches(s.colorStrength, s.colorVibrancy, s.colorBrightness);
   }
 
   function renderBoards(list) {
@@ -185,6 +199,7 @@
       colorCards: el.colorCards.checked,
       colorStrength: el.colorStrength.value,
       colorVibrancy: el.colorVibrancy.value,
+      colorBrightness: el.colorBrightness.value,
     });
   }
 
@@ -206,9 +221,8 @@
 
   /** ドラッグ中はプレビューを即時更新し、ストレージ書き込みは毎秒までに抑える。 */
   function saveRange() {
-    const vibrancy = Number(el.colorVibrancy.value);
-    if (Math.abs(vibrancy - 100) <= VIBRANCY_DETENT) {
-      el.colorVibrancy.value = "100";
+    for (const input of [el.colorVibrancy, el.colorBrightness]) {
+      if (Math.abs(Number(input.value) - 100) <= DETENT) input.value = "100";
     }
     pendingSettings = collect();
     render(pendingSettings);
@@ -234,7 +248,13 @@
 
   // スライダーはプレビューを即時更新し、設定の保存は最大毎秒に間引く。
   el.enabled.addEventListener("change", save);
-  for (const input of [el.cardWidth, el.descRatio, el.colorStrength, el.colorVibrancy]) {
+  for (const input of [
+    el.cardWidth,
+    el.descRatio,
+    el.colorStrength,
+    el.colorVibrancy,
+    el.colorBrightness,
+  ]) {
     input.addEventListener("input", saveRange);
     input.addEventListener("change", flushRangeSave);
   }
@@ -249,6 +269,7 @@
     [el.cardWidthValue, el.cardWidth, TWC_LIMITS.cardWidth],
     [el.colorStrengthValue, el.colorStrength, TWC_LIMITS.colorStrength],
     [el.colorVibrancyValue, el.colorVibrancy, TWC_LIMITS.colorVibrancy],
+    [el.colorBrightnessValue, el.colorBrightness, TWC_LIMITS.colorBrightness],
   ];
   for (const [numberInput, rangeInput, limits] of numberInputs) {
     numberInput.addEventListener("change", () => {

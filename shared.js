@@ -7,6 +7,7 @@ const TWC_DEFAULTS = {
   colorCards: true, // ボードのカードをラベル色で塗るか
   colorStrength: 45, // 背景に重ねるラベル色の濃さ（%）
   colorVibrancy: 100, // ラベル色の鮮やかさ（%）
+  colorBrightness: 100, // ラベル色の明るさ（%）
   autoButtons: true, // カード詳細の下部に自動化（カードボタン）を常に並べるか
   autoButtonsBoards: [], // autoButtons が OFF でも自動化ボタンを並べるボード [{ id: shortLink, name }]
   listIds: true, // ボードの各リストの見出しにリストIDを出すか
@@ -19,6 +20,7 @@ const TWC_LIMITS = {
   descRatio: { min: 15, max: 90 },
   colorStrength: { min: 5, max: 45 },
   colorVibrancy: { min: 0, max: 200 },
+  colorBrightness: { min: 50, max: 150 },
 };
 
 function twcClamp(value, min, max, fallback) {
@@ -70,6 +72,12 @@ function twcNormalize(stored) {
       TWC_LIMITS.colorVibrancy.min,
       TWC_LIMITS.colorVibrancy.max,
       TWC_DEFAULTS.colorVibrancy
+    ),
+    colorBrightness: twcClamp(
+      s.colorBrightness,
+      TWC_LIMITS.colorBrightness.min,
+      TWC_LIMITS.colorBrightness.max,
+      TWC_DEFAULTS.colorBrightness
     ),
     autoButtons: s.autoButtons !== false,
     autoButtonsBoards: twcNormalizeBoards(s.autoButtonsBoards),

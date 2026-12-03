@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "トレひろ",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "Trello のカード詳細を広げて左右比率を調整。自動化ボタンの常時表示、カードURL・カードIDのコピー、ラベル色でのカード色付けにも対応（非公式ツール）。",
   "permissions": ["storage"],
   "action": {

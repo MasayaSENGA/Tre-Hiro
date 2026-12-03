@@ -261,11 +261,16 @@
     return colors;
   }
 
-  /** 左端の縦帯。ラベルが複数なら等分して積む。 */
+  /** 左端の縦帯。ラベルが複数なら等分して積む。鮮やかさ・明るさは content.css と同じ式。 */
   function barGradient(colors) {
     const list = colors
       .slice(0, MAX_BAR)
-      .map((color) => `hsl(from ${color} h calc(s * var(--twc-color-vibrancy-factor)) l)`);
+      .map(
+        (color) =>
+          `hsl(from ${color} h calc(s * var(--twc-color-vibrancy-factor)) ` +
+          `calc(l * min(1, var(--twc-color-brightness-factor)) + ` +
+          `(100 - l) * max(0, var(--twc-color-brightness-factor) - 1)))`
+      );
     if (list.length === 1) return `linear-gradient(${list[0]}, ${list[0]})`;
     const step = 100 / list.length;
     const stops = list.map(

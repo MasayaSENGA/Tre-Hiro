@@ -24,6 +24,7 @@
   --twc-desc-ratio: 40%;
   --twc-color-strength: 45%;
   --twc-color-vibrancy-factor: 1;
+  --twc-color-brightness-factor: 1;
   --twc-bar-width: 4px;
 }
 
@@ -121,6 +122,12 @@
       background-color を上書きせず background-image の半透明レイヤー
       として重ねている。こうするとダークテーマでもホバーでも破綻しない。
       幅の調整と違いモバイル幅でも効かせたいので、メディアクエリの外。
+
+      明るさは HSL の l を、倍率が 1 未満なら黒（0）へ、1 を超えたら
+      白（100）へ寄せる。l に倍率を掛けるだけだと、もともと明るい
+      ラベル色（紫など）が 130% 程度で真っ白になり色の区別がつかなく
+      なるため。倍率 1.5 で元の色と白のちょうど中間、0.5 で黒との中間。
+      帯の色（colorize.js）とポップアップのプレビュー（popup.js）も同じ式。
    ----------------------------------------------------------------- */
 @media screen {
   html[data-twc-on][data-twc-color] [data-twc-card-color] {
@@ -130,7 +137,10 @@
         from var(--twc-card-color)
         h
         calc(s * var(--twc-color-vibrancy-factor))
-        l
+        calc(
+          l * min(1, var(--twc-color-brightness-factor)) +
+            (100 - l) * max(0, var(--twc-color-brightness-factor) - 1)
+        )
       )
         var(--twc-color-strength),
       transparent

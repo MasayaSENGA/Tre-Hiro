@@ -23,6 +23,7 @@
     root.style.setProperty("--twc-desc-ratio", s.descRatio + "%");
     root.style.setProperty("--twc-color-strength", s.colorStrength + "%");
     root.style.setProperty("--twc-color-vibrancy-factor", String(s.colorVibrancy / 100));
+    root.style.setProperty("--twc-color-brightness-factor", String(s.colorBrightness / 100));
 
     if (s.enabled) {
       root.setAttribute("data-twc-on", "");
@@ -56,6 +57,7 @@
       "colorCards",
       "colorStrength",
       "colorVibrancy",
+      "colorBrightness",
     ].some((key) => key in changes);
     if (!touched) return;
     chrome.storage.sync.get(TWC_DEFAULTS, (stored) => applySettings(stored));

@@ -132,9 +132,30 @@
           </span>
           <span>200%</span>
         </div>
+        <label class="subfield-label" for="colorBrightness">明るさ</label>
+        <input
+          type="range"
+          id="colorBrightness"
+          min="50"
+          max="150"
+          step="1"
+          value="100"
+          list="colorBrightnessMarks"
+        />
+        <datalist id="colorBrightnessMarks">
+          <option value="100"></option>
+        </datalist>
+        <div class="scale">
+          <span>暗い</span>
+          <span class="value-entry">
+            <input class="value value-mini" id="colorBrightnessValue" type="number" min="50" max="150" step="1" aria-label="明るさ（%）" />
+            <span>%</span>
+          </span>
+          <span>明るい</span>
+        </div>
         <div class="swatch" id="swatch" aria-hidden="true"></div>
         <p class="hint">
-          鮮やかさを調整して、カードに重ねるラベル色の印象を変えられます。左端の帯はラベルごとに分かれます。
+          鮮やかさと明るさを調整して、カードに重ねるラベル色の印象を変えられます。左端の帯はラベルごとに分かれます。
         </p>
       </section>
 
