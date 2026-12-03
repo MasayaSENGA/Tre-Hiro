@@ -6,6 +6,8 @@
  *   2. カード 1 枚ぶんの箱を求め、その中のラベルチップの
  *      「実際に描画されている色」を getComputedStyle で読む
  *   3. カードの面を描いている要素に CSS 変数を付けるだけ（塗るのは content.css 側）
+ *   4. 透明度が 0% より大きいときは、ラベルの無いカードも含めて、面の元の背景色を
+ *      覚え、面の後ろにある不透明な入れ子に印を付ける（透かすのも content.css 側）
  *
  * 色名やクラス名を一切ハードコードしないのがポイント。
  * Trello がラベルのパレット名（green_subtle など）やクラスを変えても、
@@ -30,6 +32,10 @@
   const MARK = "data-twc-card-color";
   /** カバー画像付きなど、触らないと決めたカードの印。 */
   const SKIP = "data-twc-nocolor";
+  /** 透明度を付けたカードの面の印。元の背景色を --twc-card-base に覚えておく。 */
+  const GLASS = "data-twc-card-glass";
+  /** 面の後ろにある、同じ大きさの不透明な入れ子の印（背景を透明にする）。 */
+  const CLEAR = "data-twc-card-clear";
   /** 左端の帯に描き分けるラベル色の最大数。これ以上は帯が細すぎて読めない。 */
   const MAX_BAR = 4;
   /** カードの箱を探して何段まで親をたどるか。 */
@@ -81,6 +87,11 @@
   const resolved = new WeakMap();
 
   let observer = null;
+  /** 透明度が 0% より大きいか（0% のときはカードの背景に一切触らない）。 */
+  let glassOn = false;
+  /** テーマの切り替えを見張る（覚えた元の背景色を測り直すため）。 */
+  let themeObserver = null;
+  const darkScheme = window.matchMedia("(prefers-color-scheme: dark)");
   let timer = 0;
 
   /* ------------------------------------------------------------------
@@ -174,17 +185,49 @@
    * 大きさの入れ子が両方とも同じ不透明色を持っているので、外側で止めると
    * 内側の不透明な背景に覆われて塗りが一切見えなくなる。
    * 面が見つからない（全部透明な）ときは箱そのものを塗る。
+   *
+   * 透明度のために、面より外側（＝後ろ）で背景色を持つ入れ子も backdrops
+   * として返す。面だけを半透明にしても、後ろの不透明な入れ子が透けないため。
    */
   function surfaceOf(unit, front) {
     let el = unit;
-    let surface = null;
+    const layers = [];
     for (let depth = 0; depth <= MAX_DESCEND; depth++) {
-      if (!isTransparent(getComputedStyle(el).backgroundColor)) surface = el;
+      if (hasBackground(el)) layers.push(el);
       const next = fillingChild(el, front);
       if (!next) break;
       el = next;
     }
-    return surface || unit;
+    const surface = layers.pop() || unit;
+    return { surface, backdrops: layers };
+  }
+
+  /**
+   * 背景色を持つか。透明度のために自分で透明・半透明にした要素は、
+   * 測り直したときも「元は背景色を持っていた」ものとして数える。
+   */
+  function hasBackground(el) {
+    if (el.hasAttribute(CLEAR) || el.hasAttribute(GLASS)) return true;
+    return !isTransparent(getComputedStyle(el).backgroundColor);
+  }
+
+  /**
+   * 箱より外側で、箱とほぼ同じ大きさのまま背景色を持つ要素。
+   * 現行の Trello では見つからないが、外側に不透明な入れ物がある版では
+   * それも透明にしないと、透明度を上げてもボードの背景が透けない。
+   */
+  function outerBackdrops(unit) {
+    const out = [];
+    const r = unit.getBoundingClientRect();
+    let el = unit.parentElement;
+    for (let depth = 0; el && depth < MAX_CLIMB; depth++, el = el.parentElement) {
+      if (el === document.body || el === document.documentElement) break;
+      if (!holdsOneCard(el)) break;
+      const p = el.getBoundingClientRect();
+      if (r.width < p.width * FILL_RATIO || r.height < p.height * FILL_RATIO) break;
+      if (hasBackground(el)) out.push(el);
+    }
+    return out;
   }
 
   /**
@@ -205,7 +248,7 @@
     return false;
   }
 
-  /** カードフロントに対する { unit, surface }。DOM が作り直されたら測り直す。 */
+  /** カードフロントに対する { unit, surface, backdrops }。DOM が作り直されたら測り直す。 */
   function targetOf(a) {
     const cached = resolved.get(a);
     if (
@@ -217,7 +260,7 @@
       return cached;
     }
     const unit = unitOf(a);
-    const target = { unit, surface: surfaceOf(unit, a) };
+    const target = { unit, ...surfaceOf(unit, a) };
     // まだレイアウトされていない（大きさ 0 の）カードは測っても当てにならないので、
     // 結果を覚えずに次の走査でやり直す。
     const rect = a.getBoundingClientRect();
@@ -284,37 +327,100 @@
      ------------------------------------------------------------------ */
 
   function paint(a) {
-    const { unit, surface } = targetOf(a);
+    const target = targetOf(a);
+    const { unit, surface } = target;
     if (surface.hasAttribute(SKIP)) return;
 
+    // 透明度はラベルの無いカードにも付けるので、ラベルが無くても
+    // 透明度が 0% のときだけ素通りさせる。
     const colors = labelColors(unit, surface);
-    if (!colors.length) {
+    if (!colors.length && !glassOn) {
       clear(surface);
       return;
     }
 
     // カバー画像付きのカードは Trello の見た目を壊すので触らない。
     // 塗った後は自分の gradient が background-image に乗るので、
-    // まだ塗っていないカードだけを調べる。
-    if (!surface.hasAttribute(MARK) && hasImageCover(unit, surface)) {
+    // まだ何もしていないカードだけを調べる。
+    if (
+      !surface.hasAttribute(MARK) &&
+      !surface.hasAttribute(GLASS) &&
+      hasImageCover(unit, surface)
+    ) {
       surface.setAttribute(SKIP, "");
       return;
     }
 
+    if (colors.length) tint(surface, colors);
+    else clearTint(surface);
+    if (glassOn) glaze(target);
+  }
+
+  /** ラベル色を重ねる（色の並びが前回と同じなら何もしない）。 */
+  function tint(surface, colors) {
     const key = colors.join("|");
-    if (surface.getAttribute(MARK) === key) return; // 前回から変化なし
+    if (surface.getAttribute(MARK) === key) return;
 
     surface.setAttribute(MARK, key);
     surface.style.setProperty("--twc-card-color", colors[0]);
     surface.style.setProperty("--twc-card-bar", barGradient(colors));
   }
 
-  function clear(el) {
-    if (!el.hasAttribute(MARK) && !el.hasAttribute(SKIP)) return;
+  function clearTint(el) {
+    if (!el.hasAttribute(MARK)) return;
     el.removeAttribute(MARK);
-    el.removeAttribute(SKIP);
     el.style.removeProperty("--twc-card-color");
     el.style.removeProperty("--twc-card-bar");
+  }
+
+  function clear(el) {
+    clearTint(el);
+    el.removeAttribute(SKIP);
+  }
+
+  /**
+   * カードを透かす。面の元の背景色を覚え、面はその色を半透明に、
+   * 後ろの不透明な入れ子は透明にする（実際の塗りは content.css）。
+   *
+   * 元の色は CSS からは参照できない（同じプロパティを上書きするため）ので
+   * 実測して覚える。ホバー中は Trello がホバー用の色にしていることがあるので
+   * 測らず、ポインターが離れたら測り直す。
+   */
+  function glaze(target) {
+    const { unit, surface, backdrops } = target;
+    for (const el of backdrops) {
+      if (!el.hasAttribute(CLEAR)) el.setAttribute(CLEAR, "");
+    }
+    if (surface.hasAttribute(GLASS)) return;
+
+    if (unit.matches(":hover")) {
+      unit.addEventListener("mouseleave", schedule, { once: true });
+      return;
+    }
+    const base = getComputedStyle(surface).backgroundColor;
+    if (isTransparent(base)) return; // 面が見つからなかったカードは触らない
+
+    for (const el of outerBackdrops(unit)) el.setAttribute(CLEAR, "");
+    surface.style.setProperty("--twc-card-base", base);
+    surface.setAttribute(GLASS, "");
+  }
+
+  /** 透明度の印をすべて外す（Trello 標準の背景色に戻る）。 */
+  function clearGlass() {
+    for (const el of document.querySelectorAll(`[${GLASS}]`)) {
+      el.removeAttribute(GLASS);
+      el.style.removeProperty("--twc-card-base");
+    }
+    for (const el of document.querySelectorAll(`[${CLEAR}]`)) {
+      el.removeAttribute(CLEAR);
+    }
+  }
+
+  /** テーマが変わると覚えた元の背景色が古くなるので、印を外して測り直す。 */
+  function remeasure() {
+    if (!glassOn) return;
+    clearGlass();
+    schedule();
   }
 
   function scan() {
@@ -343,6 +449,17 @@
       childList: true,
       subtree: true,
     });
+    /*
+     * テーマの切り替え。Trello は html の data-color-mode / data-theme で
+     * 切り替え、「システムに合わせる」なら OS のダークモードに従う。
+     * 自分で付ける属性（data-twc-*）は対象外なので、監視は再発火しない。
+     */
+    themeObserver = new MutationObserver(remeasure);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-color-mode", "data-theme"],
+    });
+    darkScheme.addEventListener("change", remeasure);
     schedule();
   }
 
@@ -351,16 +468,30 @@
       observer.disconnect();
       observer = null;
     }
+    if (themeObserver) {
+      themeObserver.disconnect();
+      themeObserver = null;
+    }
+    darkScheme.removeEventListener("change", remeasure);
     clearTimeout(timer);
     timer = 0;
     for (const el of document.querySelectorAll(`[${MARK}],[${SKIP}]`)) {
       clear(el);
     }
+    clearGlass();
   }
 
   function apply(settings) {
     const s = twcNormalize(settings);
-    if (s.enabled && s.colorCards) start();
+    const active = s.enabled && s.colorCards;
+    // 透明度の 0% ⇔ 0% 超の切り替え。値だけの変化は content.js の CSS 変数で足りる。
+    const glass = active && s.cardTransparency > 0;
+    if (glass !== glassOn) {
+      glassOn = glass;
+      if (!glass) clearGlass();
+      else if (observer) schedule();
+    }
+    if (active) start();
     else stop();
   }
 
@@ -381,7 +512,7 @@
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "sync") return;
-    if (!["enabled", "colorCards"].some((key) => key in changes)) return;
+    if (!["enabled", "colorCards", "cardTransparency"].some((key) => key in changes)) return;
     whenReady(() => {
       chrome.storage.sync.get(TWC_DEFAULTS, (stored) => apply(stored));
     });

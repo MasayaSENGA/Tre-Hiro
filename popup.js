@@ -31,6 +31,9 @@
     colorVibrancyValue: document.getElementById("colorVibrancyValue"),
     colorBrightness: document.getElementById("colorBrightness"),
     colorBrightnessValue: document.getElementById("colorBrightnessValue"),
+    cardTransparency: document.getElementById("cardTransparency"),
+    cardTransparencyValue: document.getElementById("cardTransparencyValue"),
+    colorSummary: document.getElementById("colorSummary"),
     swatch: document.getElementById("swatch"),
     reset: document.getElementById("reset"),
     saved: document.getElementById("saved"),
@@ -81,7 +84,8 @@
     return `hsl(from ${color} h calc(s * ${vibrancy / 100}) ${lightness})`;
   }
 
-  function renderSwatches(strength, vibrancy, brightness) {
+  function renderSwatches(strength, vibrancy, brightness, transparency) {
+    el.swatch.style.setProperty("--twc-card-alpha", `${100 - transparency}%`);
     for (const { span, color, colors } of swatchCards) {
       const adjusted = adjustColor(color, vibrancy, brightness);
       span.style.setProperty(
@@ -131,7 +135,13 @@
     el.colorVibrancyValue.value = String(s.colorVibrancy);
     el.colorBrightness.value = String(s.colorBrightness);
     el.colorBrightnessValue.value = String(s.colorBrightness);
-    renderSwatches(s.colorStrength, s.colorVibrancy, s.colorBrightness);
+    el.cardTransparency.value = String(s.cardTransparency);
+    el.cardTransparencyValue.value = String(s.cardTransparency);
+    renderSwatches(s.colorStrength, s.colorVibrancy, s.colorBrightness, s.cardTransparency);
+    // 「色の調整」を閉じていても今の値が分かるように、見出しの下に出す。
+    el.colorSummary.textContent =
+      `濃さ ${s.colorStrength}%・鮮やかさ ${s.colorVibrancy}%・` +
+      `明るさ ${s.colorBrightness}%・透明度 ${s.cardTransparency}%`;
   }
 
   function renderBoards(list) {
@@ -200,6 +210,7 @@
       colorStrength: el.colorStrength.value,
       colorVibrancy: el.colorVibrancy.value,
       colorBrightness: el.colorBrightness.value,
+      cardTransparency: el.cardTransparency.value,
     });
   }
 
@@ -254,6 +265,7 @@
     el.colorStrength,
     el.colorVibrancy,
     el.colorBrightness,
+    el.cardTransparency,
   ]) {
     input.addEventListener("input", saveRange);
     input.addEventListener("change", flushRangeSave);
@@ -270,6 +282,7 @@
     [el.colorStrengthValue, el.colorStrength, TWC_LIMITS.colorStrength],
     [el.colorVibrancyValue, el.colorVibrancy, TWC_LIMITS.colorVibrancy],
     [el.colorBrightnessValue, el.colorBrightness, TWC_LIMITS.colorBrightness],
+    [el.cardTransparencyValue, el.cardTransparency, TWC_LIMITS.cardTransparency],
   ];
   for (const [numberInput, rangeInput, limits] of numberInputs) {
     numberInput.addEventListener("change", () => {

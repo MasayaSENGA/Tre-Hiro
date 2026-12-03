@@ -8,6 +8,7 @@ const TWC_DEFAULTS = {
   colorStrength: 45, // 背景に重ねるラベル色の濃さ（%）
   colorVibrancy: 100, // ラベル色の鮮やかさ（%）
   colorBrightness: 100, // ラベル色の明るさ（%）
+  cardTransparency: 0, // カードの背景の透明度（%）。0 で Trello 標準のまま
   autoButtons: true, // カード詳細の下部に自動化（カードボタン）を常に並べるか
   autoButtonsBoards: [], // autoButtons が OFF でも自動化ボタンを並べるボード [{ id: shortLink, name }]
   listIds: true, // ボードの各リストの見出しにリストIDを出すか
@@ -18,9 +19,10 @@ const TWC_DEFAULTS = {
 const TWC_LIMITS = {
   cardWidth: { min: 40, max: 100 },
   descRatio: { min: 15, max: 90 },
-  colorStrength: { min: 5, max: 45 },
+  colorStrength: { min: 5, max: 100 },
   colorVibrancy: { min: 0, max: 200 },
   colorBrightness: { min: 50, max: 150 },
+  cardTransparency: { min: 0, max: 100 },
 };
 
 function twcClamp(value, min, max, fallback) {
@@ -78,6 +80,12 @@ function twcNormalize(stored) {
       TWC_LIMITS.colorBrightness.min,
       TWC_LIMITS.colorBrightness.max,
       TWC_DEFAULTS.colorBrightness
+    ),
+    cardTransparency: twcClamp(
+      s.cardTransparency,
+      TWC_LIMITS.cardTransparency.min,
+      TWC_LIMITS.cardTransparency.max,
+      TWC_DEFAULTS.cardTransparency
     ),
     autoButtons: s.autoButtons !== false,
     autoButtonsBoards: twcNormalizeBoards(s.autoButtonsBoards),

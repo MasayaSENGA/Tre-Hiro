@@ -8,6 +8,9 @@
   --track: #dcdfe4;
   --left: #0c66e4;
   --right: #8590a2;
+  /* 色付けプレビューのカードとリストの色（Trello の標準テーマに合わせる） */
+  --card-bg: #ffffff;
+  --list-bg: #f1f2f4;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -21,6 +24,8 @@
     --track: #4a4d52;
     --left: #579dff;
     --right: #7d8590;
+    --card-bg: #22272b;
+    --list-bg: #101204;
   }
 }
 
@@ -306,10 +311,91 @@ input[type="range"] {
   pointer-events: none;
 }
 
+/* 色の調整（濃さ・鮮やかさ・明るさ・透明度）の折りたたみ。最初は閉じている */
+.fold {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.fold-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px 6px 26px;
+  position: relative;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.fold-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* 開閉の目印（閉じているとき ▶、開いているとき ▼ の向き） */
+.fold-summary::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: 11px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--fg-subtle);
+  border-bottom: 1.5px solid var(--fg-subtle);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.fold[open] > .fold-summary::before {
+  top: 10px;
+  transform: rotate(45deg);
+}
+
+.fold-summary:hover .fold-title {
+  color: var(--accent);
+}
+
+.fold-summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+.fold-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 閉じていても今の値が分かるように、見出しの下に並べる */
+.fold-values {
+  overflow: hidden;
+  color: var(--fg-subtle);
+  font-size: 10px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fold[open] > .fold-summary .fold-values {
+  display: none;
+}
+
+.fold-body {
+  padding: 0 10px 8px;
+}
+
+.fold-body > .subfield-label:first-child {
+  margin-top: 0;
+}
+
+/* リストの上に並ぶカードに見立てる。透明度を上げると、Trello と同じくリストの色が透ける */
 .swatch {
   display: flex;
   gap: 6px;
   margin-top: 8px;
+  padding: 6px;
+  border-radius: 6px;
+  background: var(--list-bg);
 }
 
 /* 実際のカードと同じ「左端の帯＋うっすら全面」の重ね方でプレビューする */
@@ -317,8 +403,9 @@ input[type="range"] {
   flex: 1 1 0;
   min-width: 0;
   padding: 6px 8px;
-  border: 1px solid var(--line);
   border-radius: 4px;
+  box-shadow: 0 1px 1px rgba(9, 30, 66, 0.25);
+  background-color: color-mix(in srgb, var(--card-bg) var(--twc-card-alpha, 100%), transparent);
   background-image: var(--twc-bar), linear-gradient(var(--twc-tint), var(--twc-tint));
   background-size: 4px 100%, auto;
   background-position: left center, center;

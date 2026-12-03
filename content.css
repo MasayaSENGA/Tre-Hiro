@@ -25,6 +25,7 @@
   --twc-color-strength: 45%;
   --twc-color-vibrancy-factor: 1;
   --twc-color-brightness-factor: 1;
+  --twc-card-transparency: 0%;
   --twc-bar-width: 4px;
 }
 
@@ -152,6 +153,33 @@
     background-size: var(--twc-bar-width) 100%, auto !important;
     background-position: left center, center !important;
     background-repeat: no-repeat, no-repeat !important;
+  }
+
+  /*
+     透明度（0% より大きいときだけ colorize.js が印を付ける。ラベルの無いカードも対象）。
+     カードの面は同じ大きさの不透明な入れ子が重なっているので、
+     後ろの入れ子（data-twc-card-clear）は透明にし、一番手前の面
+     （data-twc-card-glass）だけを、実測した元の色 --twc-card-base の半透明にする。
+     ラベル色は background-image なので、そのまま上に重なる。
+     background-color を上書きする分 Trello のホバー時の色は出なくなるので、
+     代わりにホバー中は透明度を半分にして、指しているカードが分かるようにする。
+  */
+  html[data-twc-on][data-twc-color] [data-twc-card-clear] {
+    background-color: transparent !important;
+  }
+  html[data-twc-on][data-twc-color] [data-twc-card-glass] {
+    background-color: color-mix(
+      in srgb,
+      var(--twc-card-base) calc(100% - var(--twc-card-transparency)),
+      transparent
+    ) !important;
+  }
+  html[data-twc-on][data-twc-color] [data-twc-card-glass]:hover {
+    background-color: color-mix(
+      in srgb,
+      var(--twc-card-base) calc(100% - var(--twc-card-transparency) / 2),
+      transparent
+    ) !important;
   }
 }
 

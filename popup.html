@@ -88,74 +88,100 @@
 
       <section class="field" id="colorField">
         <div class="field-head">
-          <label for="colorStrength">カードの色付け</label>
+          <label for="colorCards">カードの色付け</label>
           <label class="switch switch-mini">
             <input type="checkbox" id="colorCards" />
             <span class="track"><span class="knob"></span></span>
             <span class="switch-text" id="colorCardsText">ON</span>
           </label>
         </div>
-        <input
-          type="range"
-          id="colorStrength"
-          min="5"
-          max="45"
-          step="1"
-          value="45"
-        />
-        <div class="scale">
-          <span>薄い</span>
-          <span class="value-entry">
-            <input class="value value-mini" id="colorStrengthValue" type="number" min="5" max="45" step="1" aria-label="カード色の濃さ（%）" />
-            <span>%</span>
-          </span>
-          <span>濃い</span>
-        </div>
-        <label class="subfield-label" for="colorVibrancy">鮮やかさ</label>
-        <input
-          type="range"
-          id="colorVibrancy"
-          min="0"
-          max="200"
-          step="1"
-          value="100"
-          list="colorVibrancyMarks"
-        />
-        <datalist id="colorVibrancyMarks">
-          <option value="100"></option>
-        </datalist>
-        <div class="scale">
-          <span>控えめ</span>
-          <span class="value-entry">
-            <input class="value value-mini" id="colorVibrancyValue" type="number" min="0" max="200" step="1" aria-label="鮮やかさ（%）" />
-            <span>%</span>
-          </span>
-          <span>200%</span>
-        </div>
-        <label class="subfield-label" for="colorBrightness">明るさ</label>
-        <input
-          type="range"
-          id="colorBrightness"
-          min="50"
-          max="150"
-          step="1"
-          value="100"
-          list="colorBrightnessMarks"
-        />
-        <datalist id="colorBrightnessMarks">
-          <option value="100"></option>
-        </datalist>
-        <div class="scale">
-          <span>暗い</span>
-          <span class="value-entry">
-            <input class="value value-mini" id="colorBrightnessValue" type="number" min="50" max="150" step="1" aria-label="明るさ（%）" />
-            <span>%</span>
-          </span>
-          <span>明るい</span>
-        </div>
         <div class="swatch" id="swatch" aria-hidden="true"></div>
+        <details class="fold" id="colorFold">
+          <summary class="fold-summary">
+            <span class="fold-title">色の調整</span>
+            <span class="fold-values" id="colorSummary"></span>
+          </summary>
+          <div class="fold-body">
+            <label class="subfield-label" for="colorStrength">濃さ</label>
+            <input
+              type="range"
+              id="colorStrength"
+              min="5"
+              max="100"
+              step="1"
+              value="45"
+            />
+            <div class="scale">
+              <span>薄い</span>
+              <span class="value-entry">
+                <input class="value value-mini" id="colorStrengthValue" type="number" min="5" max="100" step="1" aria-label="カード色の濃さ（%）" />
+                <span>%</span>
+              </span>
+              <span>濃い</span>
+            </div>
+            <label class="subfield-label" for="colorVibrancy">鮮やかさ</label>
+            <input
+              type="range"
+              id="colorVibrancy"
+              min="0"
+              max="200"
+              step="1"
+              value="100"
+              list="colorVibrancyMarks"
+            />
+            <datalist id="colorVibrancyMarks">
+              <option value="100"></option>
+            </datalist>
+            <div class="scale">
+              <span>控えめ</span>
+              <span class="value-entry">
+                <input class="value value-mini" id="colorVibrancyValue" type="number" min="0" max="200" step="1" aria-label="鮮やかさ（%）" />
+                <span>%</span>
+              </span>
+              <span>200%</span>
+            </div>
+            <label class="subfield-label" for="colorBrightness">明るさ</label>
+            <input
+              type="range"
+              id="colorBrightness"
+              min="50"
+              max="150"
+              step="1"
+              value="100"
+              list="colorBrightnessMarks"
+            />
+            <datalist id="colorBrightnessMarks">
+              <option value="100"></option>
+            </datalist>
+            <div class="scale">
+              <span>暗い</span>
+              <span class="value-entry">
+                <input class="value value-mini" id="colorBrightnessValue" type="number" min="50" max="150" step="1" aria-label="明るさ（%）" />
+                <span>%</span>
+              </span>
+              <span>明るい</span>
+            </div>
+            <label class="subfield-label" for="cardTransparency">透明度</label>
+            <input
+              type="range"
+              id="cardTransparency"
+              min="0"
+              max="100"
+              step="1"
+              value="0"
+            />
+            <div class="scale">
+              <span>不透明</span>
+              <span class="value-entry">
+                <input class="value value-mini" id="cardTransparencyValue" type="number" min="0" max="100" step="1" aria-label="カードの透明度（%）" />
+                <span>%</span>
+              </span>
+              <span>透明</span>
+            </div>
+          </div>
+        </details>
         <p class="hint">
-          鮮やかさと明るさを調整して、カードに重ねるラベル色の印象を変えられます。左端の帯はラベルごとに分かれます。
+          ラベル色の濃さ・鮮やかさ・明るさと、カードの透明度を調整できます。透明度はラベルの無いカードにも効き、カードの後ろ（リストの背景）が透けます。左端の帯はラベルごとに分かれます。
         </p>
       </section>
 
