@@ -5,7 +5,7 @@ const TWC_DEFAULTS = {
   cardWidth: 95, // カード幅（ウィンドウ幅に対する %）
   descRatio: 40, // 左カラム＝説明欄の割合（%）。残りがコメント欄。
   colorCards: true, // ボードのカードをラベル色で塗るか
-  colorStrength: 45, // 背景に重ねるラベル色の濃さ（%）
+  colorStrength: 50, // 背景に重ねるラベル色の濃さ（%）
   colorVibrancy: 100, // ラベル色の鮮やかさ（%）
   autoButtons: true, // カード詳細の下部に自動化（カードボタン）を常に並べるか
   autoButtonsBoards: [], // autoButtons が OFF でも自動化ボタンを並べるボード [{ id: shortLink, name }]
@@ -17,7 +17,7 @@ const TWC_DEFAULTS = {
 const TWC_LIMITS = {
   cardWidth: { min: 40, max: 100 },
   descRatio: { min: 15, max: 90 },
-  colorStrength: { min: 5, max: 45 },
+  colorStrength: { min: 0, max: 100 },
   colorVibrancy: { min: 0, max: 200 },
 };
 

@@ -41,7 +41,14 @@
   /** 自動化ボタンを表示するボード（UI に出している一覧）。 */
   let boards = [];
   const RANGE_SAVE_INTERVAL = 1000;
-  const VIBRANCY_DETENT = 4;
+  /*
+   * スライダーが引っかかる位置。引っかかる幅は、どちらもスライダー全体の約 2% の距離にそろえている
+   * （濃さは 100 刻み、鮮やかさは 200 刻み）。数値入力では、この近くの値も直接指定できる。
+   */
+  const DETENTS = [
+    { input: el.colorStrength, at: 50, range: 2 },
+    { input: el.colorVibrancy, at: 100, range: 4 },
+  ];
 
   /* 色付けプレビュー。Trello の標準ラベル色から代表的なものを借りている。 */
   const SWATCHES = [
@@ -205,10 +212,11 @@
   }
 
   /** ドラッグ中はプレビューを即時更新し、ストレージ書き込みは毎秒までに抑える。 */
-  function saveRange() {
-    const vibrancy = Number(el.colorVibrancy.value);
-    if (Math.abs(vibrancy - 100) <= VIBRANCY_DETENT) {
-      el.colorVibrancy.value = "100";
+  function saveRange(event) {
+    // 動かしているスライダーだけを吸着させる（数値入力で指定した他の値は変えない）。
+    const detent = DETENTS.find((d) => d.input === event.target);
+    if (detent && Math.abs(Number(detent.input.value) - detent.at) <= detent.range) {
+      detent.input.value = String(detent.at);
     }
     pendingSettings = collect();
     render(pendingSettings);

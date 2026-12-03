@@ -98,15 +98,19 @@
         <input
           type="range"
           id="colorStrength"
-          min="5"
-          max="45"
+          min="0"
+          max="100"
           step="1"
-          value="45"
+          value="50"
+          list="colorStrengthMarks"
         />
+        <datalist id="colorStrengthMarks">
+          <option value="50"></option>
+        </datalist>
         <div class="scale">
           <span>薄い</span>
           <span class="value-entry">
-            <input class="value value-mini" id="colorStrengthValue" type="number" min="5" max="45" step="1" aria-label="カード色の濃さ（%）" />
+            <input class="value value-mini" id="colorStrengthValue" type="number" min="0" max="100" step="1" aria-label="カード色の濃さ（%）" />
             <span>%</span>
           </span>
           <span>濃い</span>
